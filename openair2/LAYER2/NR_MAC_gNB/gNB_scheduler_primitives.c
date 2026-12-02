@@ -960,15 +960,14 @@ void olla_nack(const NR_bler_options_t *o, olla_stats_t *s)
 
 void olla_set_snr(const NR_bler_options_t *o, int snrx10, olla_stats_t *s, int frame)
 {
-  // if the CQI allows to increase to better base SNR, go up
-  // do not move down because OLLA would go down quickly anyway
-  int snr_threshold = s->snrx10_equiv + s->delta_olla * 10.f + OLLA_MAX_DIV_SNR * 10.f;
+  int current_snrx10 = s->snrx10_equiv + s->delta_olla * 10.f;
   bool good_channel = olla_get_current_bler(s) * 2 < o->target_bler;
-  //bool bad_channel = d
-  if (snrx10 >= snr_threshold && good_channel) {
+  bool bad_channel = olla_get_current_bler(s) > o->target_bler * 2;
+  if ((snrx10 >= current_snrx10 + OLLA_MAX_DIV_SNR * 10.f && good_channel)
+      || (snrx10 <= current_snrx10 - OLLA_MAX_DIV_SNR * 10.f && bad_channel)) {
     s->snrx10_equiv = snrx10;
     s->delta_olla = 0.0f;
-    s->last_frame = frame; /* resets base SNR => not stale */
+    s->last_frame = frame;
   }
 }
 
