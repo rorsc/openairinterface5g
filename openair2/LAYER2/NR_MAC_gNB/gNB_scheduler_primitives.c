@@ -958,6 +958,20 @@ void olla_nack(const NR_bler_options_t *o, NR_bler_stats_t *s)
   s->delta_olla = max(-(OLLA_MAX_DIV_SNR) - 0.001, s->delta_olla);
 }
 
+void olla_set_snr(const NR_bler_options_t *o, int snrx10, NR_bler_stats_t *s, int frame)
+{
+  // if the CQI allows to increase to better base SNR, go up
+  // do not move down because OLLA would go down quickly anyway
+  int snr_threshold = s->snrx10_equiv + s->delta_olla * 10.f + OLLA_MAX_DIV_SNR * 10.f;
+  bool good_channel = olla_get_current_bler(s) * 2 < o->target_bler;
+  //bool bad_channel = d
+  if (snrx10 >= snr_threshold && good_channel) {
+    s->snrx10_equiv = snrx10;
+    s->delta_olla = 0.0f;
+    s->last_frame = frame; /* resets base SNR => not stale */
+  }
+}
+
 nfapi_nr_dl_dci_pdu_t *prepare_dci_pdu(nfapi_nr_dl_tti_pdcch_pdu_rel15_t *pdcch_pdu,
                                        const NR_ServingCellConfigCommon_t *scc,
                                        const NR_SearchSpace_t *ss,

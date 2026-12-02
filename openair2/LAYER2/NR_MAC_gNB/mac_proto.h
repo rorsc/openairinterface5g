@@ -487,6 +487,7 @@ void olla_update(NR_bler_stats_t *bler_stats, frame_t frame, int mcs_table, int 
 float olla_get_current_bler(const NR_bler_stats_t *s);
 void olla_ack(const NR_bler_options_t *o, NR_bler_stats_t *s);
 void olla_nack(const NR_bler_options_t *o, NR_bler_stats_t *s);
+void olla_set_snr(const NR_bler_options_t *o, int snrx10, NR_bler_stats_t *s, int frame);
 
 float dl_pf_weight(int mcs, int mcs_table, int nrOfLayers, float avg_throughput);
 uint16_t check_dl_retx_feasibility(const nr_dl_candidate_t *cand,
