@@ -909,25 +909,22 @@ NR_pusch_dmrs_t get_ul_dmrs_params(const NR_ServingCellConfigCommon_t *scc,
   return dmrs;
 }
 
-olla_stats_t olla_init(int est_snrx10, frame_t frame)
+olla_stats_t olla_init(int est_snrx10)
 {
-  return (olla_stats_t) { .snrx10_equiv = est_snrx10, .last_frame = frame, };
+  return (olla_stats_t) { .snrx10_equiv = est_snrx10, };
 }
 
 #define OLLA_MAX_DIV_SNR 3.f
-void olla_update(olla_stats_t *s, frame_t frame, int mcs_table, int Nl)
+void olla_update(olla_stats_t *s, int mcs_table, int Nl)
 {
-  // reset snrx10_equiv every 5s (if no CQI) or when beyond max, so that base
-  // SNR would reflect current channel. also, when no CQI, this will reset the
-  // SNR base so we can eventually reach high SNR
+  // reset snrx10_equiv when beyond max, so that base SNR would reflect current
+  // channel.
   bool exceeds_min_max = s->delta_olla >= OLLA_MAX_DIV_SNR || s->delta_olla <= -(OLLA_MAX_DIV_SNR);
-  bool stale_delta = ((frame - s->last_frame + 1024) % 1024) > 499;
-  if (stale_delta || exceeds_min_max) {
+  if (exceeds_min_max) {
     s->snrx10_equiv = s->snrx10_equiv + s->delta_olla * 10.f;
     s->snrx10_equiv = min(s->snrx10_equiv, get_snrx10_from_mcs(mcs_table, 28, Nl)); // clamps to allowed MCS
     s->snrx10_equiv = max(s->snrx10_equiv, get_snrx10_from_mcs(mcs_table, 0, Nl));
     s->delta_olla = 0.0f;
-    s->last_frame = frame;
   }
   /* "trim" acks/nacks to have "windowed" BLER/SNR display if channel
    * changes fundamentally, even in long-lived connections */
@@ -958,7 +955,7 @@ void olla_nack(const NR_bler_options_t *o, olla_stats_t *s)
   s->delta_olla = max(-(OLLA_MAX_DIV_SNR) - 0.001, s->delta_olla);
 }
 
-void olla_set_snr(const NR_bler_options_t *o, int snrx10, olla_stats_t *s, int frame)
+void olla_set_snr(const NR_bler_options_t *o, int snrx10, olla_stats_t *s)
 {
   int current_snrx10 = s->snrx10_equiv + s->delta_olla * 10.f;
   bool good_channel = olla_get_current_bler(s) * 2 < o->target_bler;
@@ -967,7 +964,6 @@ void olla_set_snr(const NR_bler_options_t *o, int snrx10, olla_stats_t *s, int f
       || (snrx10 <= current_snrx10 - OLLA_MAX_DIV_SNR * 10.f && bad_channel)) {
     s->snrx10_equiv = snrx10;
     s->delta_olla = 0.0f;
-    s->last_frame = frame;
   }
 }
 

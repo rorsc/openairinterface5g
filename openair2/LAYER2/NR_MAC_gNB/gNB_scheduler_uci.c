@@ -514,7 +514,7 @@ static bool evaluate_sinr_report(nr_cell_sched_t *cell,
 
   LOG_D(MAC, "Reported SSB-SINRx10 = %d\n", sinr_report->r[0].SINRx10);
   int snrx10 = sinr_report->r[0].SINRx10;
-  olla_set_snr(&cell->dl_bler, snrx10, &sched_ctrl->dl_olla_stats, frame);
+  olla_set_snr(&cell->dl_bler, snrx10, &sched_ctrl->dl_olla_stats);
 
   for (RSRP_report_t *r = sinr_report->r; r < sinr_report->r + sinr_report->nb; r++)
     if (r->resource_id < MAX_NUM_OF_SSB)
@@ -699,7 +699,7 @@ static void evaluate_cqi_report(nr_cell_sched_t *cell,
   const int mcs_table = UE->current_DL_BWP.mcsTableIdx;
   const int mcs = get_mcs_from_cqi(mcs_table, cqi_Table, cqi_idx);
   const int snrx10 = get_snrx10_from_mcs(mcs_table, mcs, ri+1); // assume all layers were used
-  olla_set_snr(&cell->dl_bler, snrx10, &sched_ctrl->dl_olla_stats, frame);
+  olla_set_snr(&cell->dl_bler, snrx10, &sched_ctrl->dl_olla_stats);
 
   LOG_D(MAC, "Reported CQI %d => MCS %d, SNRx10 %d\n", temp_cqi, mcs, snrx10);
 }

@@ -788,8 +788,8 @@ static void nr_rx_ra_sdu_crc(gNB_MAC_INST *mac, const nfapi_nr_crc_t *crc)
     nr_mac_pc_reset_snr(&sc->pusch_pc, snrx10, crc->rssi);
     // use the same target SNR for UL/DL assuming that if a UE reaches SNR X,
     // it should be similar in DL
-    sc->dl_olla_stats = olla_init(snrx10, mac->frame);
-    sc->ul_olla_stats = olla_init(snrx10, mac->frame);
+    sc->dl_olla_stats = olla_init(snrx10);
+    sc->ul_olla_stats = olla_init(snrx10);
     UE->ra->msg3_TPC = nr_mac_get_tpc(&UE->UE_sched_ctrl.pusch_pc);
   }
   DevAssert(crc->harq_id < 8);
@@ -2843,7 +2843,7 @@ static int collect_ul_candidates(gNB_MAC_INST *mac,
     const int max_mcs_table = (current_BWP->mcs_table == 0 || current_BWP->mcs_table == 2) ? 28 : 27;
     const int max_mcs = min(cell->ul_bler.max_mcs, max_mcs_table);
     int ul_ri = sched_ctrl->srs_feedback.ul_ri;
-    olla_update(&sched_ctrl->ul_olla_stats, frame, current_BWP->mcs_table, ul_ri + 1);
+    olla_update(&sched_ctrl->ul_olla_stats, current_BWP->mcs_table, ul_ri + 1);
 
     cand.is_retx = false;
     if (!aperiodic_srs_scheduled) {

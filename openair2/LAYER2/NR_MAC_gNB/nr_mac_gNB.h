@@ -585,7 +585,6 @@ typedef struct NR_UE_harq {
 //! fixme : need to enhace for the multiple TB CQI report
 
 typedef struct olla_stats {
-  frame_t last_frame;
   int snrx10_equiv;
   float delta_olla;
   int acks;
