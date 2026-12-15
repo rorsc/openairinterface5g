@@ -1098,8 +1098,6 @@ extern "C" {
         usrp_master_clock = 122.88e6;
       args += boost::str(boost::format(",master_clock_rate=%f") % usrp_master_clock);
 
-      if ( 0 != system("sysctl -w net.core.rmem_max=62500000 net.core.wmem_max=62500000") )
-        LOG_W(HW,"Can't set kernel parameters for N3x0\n");
     }
 
     if (device_adds[0].get(type_str) == "x300") {
@@ -1109,8 +1107,6 @@ extern "C" {
       args += boost::str(boost::format(",master_clock_rate=%f") % usrp_master_clock);
 
       // USRP recommended: https://files.ettus.com/manual/page_usrp_x3x0_config.html
-      if ( 0 != system("sysctl -w net.core.rmem_max=33554432 net.core.wmem_max=33554432") )
-        LOG_W(HW,"Can't set kernel parameters for X3xx\n");
     }
 
     if (device_adds[0].get(type_str) == "x4xx") {
@@ -1120,8 +1116,6 @@ extern "C" {
       args += boost::str(boost::format(",master_clock_rate=%f") % usrp_master_clock);
 
       // https://kb.ettus.com/USRP_Host_Performance_Tuning_Tips_and_Tricks
-      if (0 != system("sysctl -w net.core.rmem_max=62500000 net.core.wmem_max=62500000"))
-        LOG_W(HW, "Can't set kernel parameters for X4x0\n");
     }
 
     s->usrp = uhd::usrp::multi_usrp::make(args);
