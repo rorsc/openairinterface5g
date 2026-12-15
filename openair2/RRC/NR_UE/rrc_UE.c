@@ -392,7 +392,8 @@ static void nr_rrc_ue_prepare_RRCSetupRequest(NR_UE_RRC_INST_t *rrc)
   }
 
   uint8_t buf[1024];
-  int len = do_RRCSetupRequest(buf, sizeof(buf), rv, rrc->fiveG_S_TMSI);
+  /* INTEROP TEST: always use randomValue, full 5G-S-TMSI goes in RRCSetupComplete */
+  int len = do_RRCSetupRequest(buf, sizeof(buf), rv, UINT64_MAX);
 
   nr_rlc_srb_recv_sdu(rrc->ue_id, 0, buf, len);
 }
@@ -2425,7 +2426,7 @@ static void rrc_ue_generate_RRCSetupComplete(NR_UE_RRC_INST_t *rrc, const uint8_
                                  sizeof(buffer),
                                  Transaction_id,
                                  rrc->selected_plmn_identity,
-                                 rrc->ra_trigger == RRC_CONNECTION_SETUP,
+                                 false, /* INTEROP TEST: full ng-5G-S-TMSI, matches randomValue in RRCSetupRequest */
                                  rrc->fiveG_S_TMSI,
                                  (const uint32_t)initialNasMsg.length,
                                  (const char*)initialNasMsg.nas_data);
