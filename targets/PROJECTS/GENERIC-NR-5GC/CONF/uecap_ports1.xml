@@ -90,7 +90,7 @@
     <rf-Parameters>
         <supportedBandListNR>
             <BandNR>
-                <bandNR>78</bandNR>
+                <bandNR>77</bandNR>
                 <mimo-ParametersPerBand>
                     <tci-StatePDSCH>
                         <maxNumberConfiguredTCI-StatesPerCC><n16/></maxNumberConfiguredTCI-StatesPerCC>
@@ -223,7 +223,7 @@
             <BandCombination>
                 <bandList>
                         <nr>
-                            <bandNR>78</bandNR>
+                            <bandNR>77</bandNR>
                             <ca-BandwidthClassDL-NR><a/></ca-BandwidthClassDL-NR>
                             <ca-BandwidthClassUL-NR><a/></ca-BandwidthClassUL-NR>
                         </nr>
@@ -234,7 +234,7 @@
         </supportedBandCombinationList>
         <appliedFreqBandListFilter>
                 <bandInformationNR>
-                    <bandNR>78</bandNR>
+                    <bandNR>77</bandNR>
                 </bandInformationNR>
         </appliedFreqBandListFilter>
         <ext1>
