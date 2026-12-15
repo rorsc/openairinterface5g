@@ -3021,6 +3021,10 @@ static int nr_rrc_ue_decode_dcch(NR_UE_RRC_INST_t *rrc,
           break;
         case NR_DL_DCCH_MessageType__c1_PR_rrcRelease:
           RRCLOG_I("Received RRCRelease (gNB %d)\n", gNB_indexP);
+	  xer_fprint(stdout, &asn_DEF_NR_DL_DCCH_Message, (void *)dl_dcch_msg);
+	  static int count = 0;
+	  if (count++ > 3)
+	    nr_rrc_going_to_IDLE(rrc, OTHER, NULL);
           // delay the actions 60 ms from the moment the RRCRelease message was received
           UPDATE_IE(rrc->RRCRelease, dl_dcch_msg->message.choice.c1->choice.rrcRelease, NR_RRCRelease_t);
           nr_timer_setup(&rrc->release_timer, 60, 10); // 10ms step
