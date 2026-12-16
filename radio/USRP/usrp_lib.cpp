@@ -822,22 +822,33 @@ int trx_usrp_set_gains(openair0_device_t *device,
                        openair0_config_t *openair0_cfg)
 {
   usrp_state_t *s = (usrp_state_t *)device->priv;
-  ::uhd::gain_range_t gain_range_tx = s->usrp->get_tx_gain_range(0);
-  s->usrp->set_tx_gain(gain_range_tx.stop()-openair0_cfg[0].tx_gain[0]);
-  ::uhd::gain_range_t gain_range = s->usrp->get_rx_gain_range(0);
-
-  // limit to maximum gain
-  if (openair0_cfg[0].rx_gain[0]-openair0_cfg[0].rx_gain_offset[0] > gain_range.stop()) {
-    LOG_E(HW,"RX Gain 0 too high, reduce by %f dB\n",
-          openair0_cfg[0].rx_gain[0]-openair0_cfg[0].rx_gain_offset[0] - gain_range.stop());
-    int gain_diff = gain_range.stop() - (openair0_cfg[0].rx_gain[0] - openair0_cfg[0].rx_gain_offset[0]);
-    return gain_diff;
+  // a gain <= 0 is left unchanged on the device, to set TX and RX gains independently
+  if (openair0_cfg[0].tx_gain[0] > 0) {
+    ::uhd::gain_range_t gain_range_tx = s->usrp->get_tx_gain_range(0);
+    s->usrp->set_tx_gain(gain_range_tx.stop() - openair0_cfg[0].tx_gain[0]);
+    LOG_I(HW,
+          "Setting USRP TX gain to %f (tx_gain %f, gain_range.stop() %f)\n",
+          gain_range_tx.stop() - openair0_cfg[0].tx_gain[0],
+          openair0_cfg[0].tx_gain[0],
+          gain_range_tx.stop());
   }
 
-  s->usrp->set_rx_gain(openair0_cfg[0].rx_gain[0]-openair0_cfg[0].rx_gain_offset[0]);
-  LOG_I(HW,"Setting USRP RX gain to %f (rx_gain %f,gain_range.stop() %f)\n",
-        openair0_cfg[0].rx_gain[0]-openair0_cfg[0].rx_gain_offset[0],
-        openair0_cfg[0].rx_gain[0],gain_range.stop());
+  if (openair0_cfg[0].rx_gain[0] > 0) {
+    ::uhd::gain_range_t gain_range = s->usrp->get_rx_gain_range(0);
+
+    // limit to maximum gain
+    if (openair0_cfg[0].rx_gain[0]-openair0_cfg[0].rx_gain_offset[0] > gain_range.stop()) {
+      LOG_E(HW,"RX Gain 0 too high, reduce by %f dB\n",
+            openair0_cfg[0].rx_gain[0]-openair0_cfg[0].rx_gain_offset[0] - gain_range.stop());
+      int gain_diff = gain_range.stop() - (openair0_cfg[0].rx_gain[0] - openair0_cfg[0].rx_gain_offset[0]);
+      return gain_diff;
+    }
+
+    s->usrp->set_rx_gain(openair0_cfg[0].rx_gain[0]-openair0_cfg[0].rx_gain_offset[0]);
+    LOG_I(HW,"Setting USRP RX gain to %f (rx_gain %f,gain_range.stop() %f)\n",
+          openair0_cfg[0].rx_gain[0]-openair0_cfg[0].rx_gain_offset[0],
+          openair0_cfg[0].rx_gain[0],gain_range.stop());
+  }
   return(0);
 }
 

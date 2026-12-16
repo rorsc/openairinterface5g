@@ -40,6 +40,11 @@ add_library(telnetsrv_ciUE MODULE telnetsrv_ciUE.c)
 target_link_libraries(telnetsrv_ciUE PRIVATE asn1_nr_rrc_hdrs asn1_lte_rrc_hdrs UTIL NR_L2_UE nr_nas)
 add_dependencies(telnetsrv telnetsrv_ciUE)
 
+message(STATUS "Add radio control telnet functions for nrUE in telnetsrv_rfUE.so")
+add_library(telnetsrv_rfUE MODULE telnetsrv_rfUE.c)
+target_link_libraries(telnetsrv_rfUE PRIVATE log_headers)
+add_dependencies(telnetsrv telnetsrv_rfUE)
+
 message(STATUS "Add bearer specific telnet functions in libtelnetsrv_bearer.so")
 add_library(telnetsrv_bearer MODULE telnetsrv_bearer.c)
 target_link_libraries(telnetsrv_bearer PRIVATE asn1_nr_rrc_hdrs asn1_lte_rrc_hdrs log_headers)
@@ -56,7 +61,7 @@ target_link_libraries(telnetsrv_o1 PRIVATE asn1_nr_rrc_hdrs asn1_lte_rrc_hdrs lo
 add_dependencies(telnetsrv telnetsrv_o1)
 
 # all libraries should be written to root build dir
-set_target_properties(telnetsrv telnetsrv_enb telnetsrv_5Gue telnetsrv_ci telnetsrv_ciUE
+set_target_properties(telnetsrv telnetsrv_enb telnetsrv_5Gue telnetsrv_ci telnetsrv_ciUE telnetsrv_rfUE
                       telnetsrv_bearer telnetsrv_rrc telnetsrv_o1
                       PROPERTIES LIBRARY_OUTPUT_DIRECTORY ../../..
 )

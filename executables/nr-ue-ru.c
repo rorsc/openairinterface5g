@@ -424,6 +424,15 @@ void nrue_ru_get_freq(const PHY_VARS_NR_UE *UE, uint64_t *ul_carrier, uint64_t *
   nr_rf_card_get_freq(cfg, ul_carrier, dl_carrier, channel);
 }
 
+openair0_device_t *get_openair0_device(int card)
+{
+  if (card < 0 || card >= nrue_rus.count)
+    return NULL;
+  openair0_device_t *dev = &nrue_rus.openair0_dev[card];
+  // set by openair0_device_load() in nrue_ru_start(): the RU has no cell, or the radio is not started yet
+  return dev->openair0_cfg ? dev : NULL;
+}
+
 int nrue_ru_adjust_rx_gain(PHY_VARS_NR_UE *UE, int gain_change)
 {
   openair0_config_t *cfg = &openair0_cfg_g[UE->rf_map.card];
