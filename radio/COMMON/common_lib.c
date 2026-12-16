@@ -228,6 +228,48 @@ static void reorder_clear(re_order_t *ctx, openair0_timestamp_t end)
   ctx->clearedTS = end;
 }
 
+/* The scans below run over every TX sample: SIMD, the scalar loops only for the tails. The rings are mapped twice in a
+   row (create_ring()), a scan of up to sz entries may start anywhere in the ring. */
+
+/* first index in [0, n) that fewer than nb_writers writers wrote, n if none */
+static int first_not_written(const int *wr, int n, int nb_writers)
+{
+  const simde__m256i count = simde_mm256_set1_epi32(RO_COUNT), nb = simde_mm256_set1_epi32(nb_writers);
+  int i = 0;
+  for (; i + 8 <= n; i += 8) {
+    const simde__m256i c = simde_mm256_and_si256(simde_mm256_loadu_si256((const simde__m256i *)(wr + i)), count);
+    const int m = simde_mm256_movemask_ps(simde_mm256_castsi256_ps(simde_mm256_cmpgt_epi32(nb, c)));
+    if (m)
+      return i + __builtin_ctz(m);
+  }
+  for (; i < n; i++)
+    if ((wr[i] & RO_COUNT) < nb_writers)
+      break;
+  return i;
+}
+
+/* length of the burst chunk at wr[0], at most n: it ends after a sample with RO_END, or before a sample that starts
+   a burst or whose active state differs from the first */
+static int burst_len(const int *wr, int n, int active)
+{
+  const simde__m256i as = simde_mm256_set1_epi32(RO_ACTIVE | RO_START), act = simde_mm256_set1_epi32(active);
+  const simde__m256i end = simde_mm256_set1_epi32(RO_END), zero = simde_mm256_setzero_si256();
+  int i = 1;
+  for (; i + 8 <= n; i += 8) {
+    const simde__m256i cur = simde_mm256_loadu_si256((const simde__m256i *)(wr + i));
+    const simde__m256i prev = simde_mm256_loadu_si256((const simde__m256i *)(wr + i - 1));
+    const simde__m256i same = simde_mm256_and_si256(simde_mm256_cmpeq_epi32(simde_mm256_and_si256(cur, as), act),
+                                                    simde_mm256_cmpeq_epi32(simde_mm256_and_si256(prev, end), zero));
+    const int m = simde_mm256_movemask_ps(simde_mm256_castsi256_ps(same)) ^ 0xff;
+    if (m)
+      return i + __builtin_ctz(m);
+  }
+  for (; i < n; i++)
+    if ((wr[i] & (RO_ACTIVE | RO_START)) != active || (wr[i - 1] & RO_END))
+      break;
+  return i;
+}
+
 /* Send the samples from nextTS on, in chunks cut at burst boundaries, with the flags of the burst
    state stored with the samples. Samples before force_until are sent even if some writer has not
    written them: a writer that stops must not block the others. A chunk that does not reach a boundary
@@ -241,9 +283,7 @@ static void reorder_flush(nrue_ru_write_t nrue_ru_write,
 {
   re_order_t *ctx = &device->reOrder;
   int *wr = ctx->nb_writers + ctx->nextTS % ctx->sz;
-  int ready = 0;
-  while (ready < ctx->sz && (wr[ready] & RO_COUNT) >= nb_writers)
-    ready++;
+  int ready = first_not_written(wr, ctx->sz, nb_writers);
   const int forced = force_until > ctx->nextTS ? min(force_until - ctx->nextTS, ctx->sz) : 0;
   ready = max(ready, forced);
   const bool gap = force_until - ctx->nextTS > ctx->sz; // nothing was written beyond the ring end
@@ -251,18 +291,8 @@ static void reorder_flush(nrue_ru_write_t nrue_ru_write,
   for (int consumed = 0; ready > 0;) {
     wr = ctx->nb_writers + ctx->nextTS % ctx->sz;
     const int active = wr[0] & RO_ACTIVE;
-    int len = 0;
-    bool boundary = false;
-    while (len < ready) {
-      if (len > 0 && ((wr[len] & RO_ACTIVE) != active || (wr[len] & RO_START))) {
-        boundary = true;
-        break;
-      }
-      if (wr[len++] & RO_END) {
-        boundary = true;
-        break;
-      }
-    }
+    const int len = burst_len(wr, ready, active);
+    const bool boundary = len < ready || (wr[len - 1] & RO_END);
     if (len < ctx->min_write && !boundary && consumed >= forced)
       break; // wait for more samples
     int flags = TX_BURST_INVALID;
@@ -386,9 +416,10 @@ static bool reorder_all_written(const re_order_t *ctx, int nb_writers, openair0_
   passed = passed > ctx->sz / 4 ? passed - ctx->sz / 4 : 0;
   openair0_timestamp_t ts = max(*checked, ctx->nextTS);
   const openair0_timestamp_t end = min(until, ctx->nextTS + ctx->sz);
-  for (; ts < end; ts++)
-    if ((ctx->nb_writers[ts % ctx->sz] & RO_COUNT) < nb_writers && ts >= passed)
-      break;
+  if (ts < end) {
+    ts = min(max(ts, passed), end);
+    ts += first_not_written(ctx->nb_writers + ts % ctx->sz, end - ts, nb_writers);
+  }
   *checked = ts;
   return ts >= end;
 }
