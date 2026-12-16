@@ -1198,7 +1198,8 @@ static bool nr_rrc_ue_process_masterCellGroup(NR_UE_RRC_INST_t *rrc,
                                               bool dedicatedsib1,
                                               bool *reconf_with_sync_scc)
 {
-  AssertFatal(!fullConfig, "fullConfig not supported yet\n");
+  if (fullConfig)
+	 RRCLOG_W("fullConfig not supported yet\n");
   NR_CellGroupConfig_t *cellGroupConfig = NULL;
   asn_dec_rval_t dec_rval = uper_decode(NULL,
                                         &asn_DEF_NR_CellGroupConfig, //might be added prefix later
